@@ -1,6 +1,8 @@
 services:
   mongodb:
     image: mongo:8.0
+    environment:
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
     ports:
       - "27017:27017"
     volumes:
@@ -18,9 +20,12 @@ services:
       - ./server:/workspace/server
     environment:
       MONGO_URI: mongodb://mongodb:27017
-      MONGODB_DB_NAME: spacos
+      MONGODB_DB_NAME: ${MONGODB_DB_NAME:-spacos_demo}
       JWT_SECRET: dev-jwt-secret-key-with-at-least-32-chars-spacos
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      GEOSAMPA_ENABLED: "true"
+      OPEN_METEO_ENABLED: "true"
+      NOMINATIM_ENABLED: "true"
     ports:
       - "8000:8000"
     depends_on:
@@ -29,8 +34,15 @@ services:
     command: >
       sh -c "pip install --no-cache-dir -e '.[test,lint]' &&
       python -m app.scripts.init_db &&
-      python -m app.jobs.sync_places --input tests/fixtures/mapas_culturais/spaces_sample.json --source-url https://saas.mapas.cultura.gov.br &&
-      python -m app.scripts.publish_dev_places &&
+      if [ -f data/mapas_culturais/latest.json ]; then
+        python -m app.scripts.import_mapas_snapshot --publish-imported;
+      else
+        python -m app.jobs.sync_places --input tests/fixtures/mapas_culturais/spaces_sample.json --source-url https://saas.mapas.cultura.gov.br &&
+        python -m app.scripts.publish_dev_places;
+      fi &&
+      if [ '${MONGODB_DB_NAME:-spacos_demo}' = 'spacos_demo' ]; then
+        python -m tools.demo_data --seed ${DEMO_SEED:-42} --fill-percent ${DEMO_FILL_PERCENT:-60};
+      fi &&
       python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
 
   web:
