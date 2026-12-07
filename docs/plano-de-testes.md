@@ -105,9 +105,10 @@ Um pull request só é integrado à branch principal quando:
 1. A CI do repositório está verde: lint, todos os testes e, no frontend, o build.
 2. A cobertura do backend é de pelo menos 80% no pacote `app/`, com cobertura de ramos ligada. O pytest falha abaixo desse valor (`--cov-fail-under=80` em `server/pyproject.toml`).
 3. O código novo vem acompanhado de testes do comportamento que ele introduz ou corrige.
-4. Outra pessoa do time revisou o pull request.
 
 No frontend, a cobertura é medida e publicada a cada execução da CI, mas não há um limite mínimo configurado.
+
+A revisão do pull request por outra pessoa do time é recomendada, mas não é obrigatória: as branches principais não têm proteção configurada no GitHub, e a maior parte dos pull requests foi integrada sem revisão formal.
 
 ## 7. Matriz de rastreabilidade
 
